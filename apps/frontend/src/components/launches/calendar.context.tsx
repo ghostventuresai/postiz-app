@@ -30,6 +30,7 @@ export const CalendarContext = createContext({
   startDate: newDayjs().startOf('isoWeek').format('YYYY-MM-DD'),
   endDate: newDayjs().endOf('isoWeek').format('YYYY-MM-DD'),
   customer: null as string | null,
+  tagId: null as string | null,
   loading: true,
   sets: [] as { name: string; id: string; content: string[] }[],
   signature: undefined as any,
@@ -58,6 +59,7 @@ export const CalendarContext = createContext({
     endDate: string;
     display: 'week' | 'month' | 'day' | 'list';
     customer: string | null;
+    tagId?: string | null;
   }) => {
     /** empty **/
   },
@@ -149,6 +151,7 @@ export const CalendarWeekProvider: FC<{
   const initStartDate = searchParams.get('startDate');
   const initEndDate = searchParams.get('endDate');
   const initCustomer = searchParams.get('customer');
+  const initTagId = searchParams.get('tagId') || '';
 
   const initialRange =
     initStartDate && initEndDate
@@ -160,6 +163,7 @@ export const CalendarWeekProvider: FC<{
     endDate: initialRange.endDate,
     customer: initCustomer || null,
     display,
+    tagId: initTagId,
   });
 
   const params = useMemo(() => {
@@ -168,6 +172,7 @@ export const CalendarWeekProvider: FC<{
       startDate: filters.startDate,
       endDate: filters.endDate,
       customer: filters?.customer?.toString() || '',
+      tagId: filters?.tagId?.toString() || '',
     }).toString();
   }, [filters]);
 
@@ -178,6 +183,7 @@ export const CalendarWeekProvider: FC<{
       customer: filters?.customer?.toString() || '',
       startDate: newDayjs(filters.startDate).startOf('day').utc().format(),
       endDate: newDayjs(filters.endDate).endOf('day').utc().format(),
+      tagId: filters?.tagId?.toString() || '',
     }).toString();
 
     const data = await (await fetch(`/posts?${modifiedParams}`)).json();
@@ -190,8 +196,9 @@ export const CalendarWeekProvider: FC<{
       page: listPage.toString(),
       limit: '100',
       customer: filters?.customer?.toString() || '',
+      tagId: filters?.tagId?.toString() || '',
     }).toString();
-  }, [listPage, filters.customer]);
+  }, [listPage, filters.customer, filters.tagId]);
 
   const loadListData = useCallback(async () => {
     const response = await fetch(`/posts/list?${listParams}`);
@@ -261,9 +268,10 @@ export const CalendarWeekProvider: FC<{
       endDate: string;
       display: 'week' | 'month' | 'day' | 'list';
       customer: string | null;
+      tagId?: string | null;
     }) => {
       setDisplaySaved(newFilters.display);
-      setFilters(newFilters);
+      setFilters(newFilters as any);
       setInternalData([]);
 
       // Reset page when switching to list view
@@ -276,6 +284,7 @@ export const CalendarWeekProvider: FC<{
         `endDate=${newFilters.endDate}`,
         `display=${newFilters.display}`,
         newFilters.customer ? `customer=${newFilters.customer}` : ``,
+        newFilters.tagId ? `tagId=${newFilters.tagId}` : ``,
       ].filter((f) => f);
       window.history.replaceState(null, '', `/launches?${path.join('&')}`);
     },
